@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kartu Vintage Terkunci</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* CSS Kustom untuk Efek Flip */
+        .card-container {
+            perspective: 1000px; /* Memberikan efek 3D */
+            transform-style: preserve-3d;
+        }
+
+        .card-front, .card-back {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            backface-visibility: hidden; /* Sembunyikan sisi belakang saat berputar */
+            transition: transform 0.8s ease-in-out;
+            border-radius: 1.5rem; /* rounded-3xl */
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1); /* shadow-2xl */
+        }
+
+        .card-front {
+            transform: rotateY(0deg);
+            z-index: 2;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            z-index: 1; /* Pastikan di belakang front saat awal */
+        }
+
+        .card-container.flipped .card-front {
+            transform: rotateY(-180deg);
+        }
+
+        .card-container.flipped .card-back {
+            transform: rotateY(0deg);
+        }
+
+        /* Gaya tambahan untuk Vintage */
+        body {
+            background-color: #f7ede2; /* Warna dasar krem */
+            background-image: url("data:image/svg+xml,%3Csvg width='6' height='6' viewBox='0 0 6 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ccc0b2' fill-opacity='0.4' fill-rule='evenodd'%3E%3Cpath d='M0 0h3v3H0V0zm3 3h3v3H3V3z'/%3E%3C/g%3E%3C/svg%3E"); /* Pola sangat halus */
+            font-family: 'Times New Roman', serif; /* Font klasik */
+            color: #4a4a4a; /* Warna teks gelap */
+        }
+
+        .vintage-border {
+            border: 4px solid #a0522d; /* Warna coklat tua */
+            box-shadow: 0 0 0 8px #d2b48c inset; /* Border dalam tipis */
+        }
+
+        .vintage-text-shadow {
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .input-vintage {
+            border: 2px solid #a0522d;
+            background-color: #fffaf0;
+            color: #4a4a4a;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-family: 'Times New Roman', serif;
+            box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1);
+        }
+        .input-vintage:focus {
+            outline: none;
+            border-color: #8b4513;
+            box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1), 0 0 0 2px rgba(139, 69, 19, 0.3);
+        }
+
+        .button-vintage {
+            background-color: #8b4513; /* SaddleBrown */
+            color: #fffaf0; /* BlanchedAlmond */
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: bold;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+        }
+        .button-vintage:hover {
+            background-color: #a0522d; /* Sienna */
+            transform: translateY(-1px);
+        }
+        .button-vintage:active {
+            transform: translateY(1px);
+            box-shadow: 1px 1px 3px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- Audio Player (Sembunyikan dan kontrol via JS) -->
+    <audio id="backgroundMusic" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+        <!-- Ganti URL di atas dengan file musik vintage Anda sendiri -->
+        Maaf, browser Anda tidak mendukung elemen audio.
+    </audio>
+
+    <!-- Tombol Play/Pause Musik -->
+    <button id="musicToggle" class="fixed top-4 left-4 z-50 p-3 rounded-full bg-stone-700 text-stone-100 shadow-lg hover:bg-stone-800 transition-colors">
+        ▶️ Putar Musik
+    </button>
+
+    <div class="card-container w-full max-w-sm h-[400px] relative">
+        <!-- Sisi Depan Kartu (Terkunci) -->
+        <div id="cardFront" class="card-front bg-amber-100 p-8 flex flex-col items-center justify-center gap-6 text-center vintage-border">
+            <h1 class="text-5xl mb-4 font-serif text-amber-900 vintage-text-shadow">🗝️ Terkunci 🗝️</h1>
+            <p class="text-lg text-amber-800 font-serif">Masukkan tanggal lahir untuk membuka:</p>
+            <input type="password" id="unlockCodeInput" placeholder="DDMMYY" maxlength="6" class="input-vintage w-3/4 text-center text-2xl tracking-widest">
+            <button id="unlockButton" class="button-vintage text-xl">Buka Kunci</button>
+            <p id="message" class="text-red-700 font-bold text-sm h-6"></p>
+        </div>
+
+        <!-- Sisi Belakang Kartu (Setelah Terbuka) -->
+        <div id="cardBack" class="card-back bg-amber-50 p-8 flex flex-col items-center justify-center gap-6 text-center vintage-border">
+            <h2 class="text-4xl font-serif text-green-800 vintage-text-shadow animate-pulse">🎉 Selamat! 🎉</h2>
+            <p class="text-xl text-green-700 font-serif">Kamu berhasil menemukan kuncinya:</p>
+            <div class="relative flex items-center justify-center w-3/4 h-32 bg-green-100 border-4 border-green-600 rounded-lg p-4 shadow-inner">
+                <span class="text-6xl animate-bounce">🔑</span>
+                <span class="ml-4 text-3xl font-bold text-green-900 vintage-text-shadow">KUNCI RAHASIA!</span>
+                <div class="absolute inset-0 border-2 border-dashed border-green-400 opacity-50 pointer-events-none"></div>
+            </div>
+            <p class="text-sm text-green-600 mt-4">Rahasia ini kini menjadi milikmu.</p>
+        </div>
+    </div>
+
+    <script>
+        const unlockCodeInput = document.getElementById('unlockCodeInput');
+        const unlockButton = document.getElementById('unlockButton');
+        const messageDisplay = document.getElementById('message');
+        const cardContainer = document.querySelector('.card-container');
+        const cardFront = document.getElementById('cardFront');
+        const cardBack = document.getElementById('cardBack');
+
+        // Audio controls
+        const backgroundMusic = document.getElementById('backgroundMusic');
+        const musicToggle = document.getElementById('musicToggle');
+        let isPlaying = false;
+
+        musicToggle.addEventListener('click', () => {
+            if (isPlaying) {
+                backgroundMusic.pause();
+                musicToggle.textContent = '▶️ Putar Musik';
+            } else {
+                backgroundMusic.play().catch(error => {
+                    console.error("Autoplay was prevented:", error);
+                    alert("Browser Anda memblokir pemutaran otomatis musik. Silakan izinkan secara manual.");
+                });
+                musicToggle.textContent = '⏸️ Jeda Musik';
+            }
+            isPlaying = !isPlaying;
+        });
+
+
+        const correctCode = '270708'; // Tanggal lahir: 27 Juli 2008
+
+        unlockButton.addEventListener('click', () => {
+            const enteredCode = unlockCodeInput.value.trim();
+
+            if (enteredCode === correctCode) {
+                messageDisplay.textContent = '';
+                cardContainer.classList.add('flipped');
+                // Sembunyikan input dan tombol setelah kartu terflip untuk membersihkan tampilan depan
+                setTimeout(() => {
+                    cardFront.querySelector('input').style.display = 'none';
+                    cardFront.querySelector('button').style.display = 'none';
+                    cardFront.querySelector('p:nth-of-type(1)').style.display = 'none'; // Sembunyikan teks "Masukkan tanggal lahir"
+                }, 400); // Sesuaikan dengan durasi transisi
+                
+            } else {
+                messageDisplay.textContent = 'Kode salah! Coba lagi.';
+                unlockCodeInput.value = ''; // Bersihkan input
+                // Opsi: Tambahkan animasi "goyangan" pada input atau kartu
+                unlockCodeInput.classList.add('animate-shake'); // Anda perlu mendefinisikan animate-shake di CSS
+                setTimeout(() => {
+                    unlockCodeInput.classList.remove('animate-shake');
+                }, 500);
+            }
+        });
+
+        // Contoh keyframe untuk animasi shake (Tambahkan di bagian <style> jika ingin)
+        /*
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        .animate-shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+            transform: translate3d(0, 0, 0);
+            backface-visibility: hidden;
+            perspective: 1000px;
+        }
+        */
+    </script>
+</body>
+  </html>
